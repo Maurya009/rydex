@@ -2,7 +2,7 @@
 
 import { useSearchParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import dynamic from "next/dynamic";
 import {
   ArrowLeft, MapPin, Navigation,
@@ -22,7 +22,7 @@ const VEHICLE_META: any = {
   truck:   { label: "Truck",   Icon: Truck },
 };
 
-export default function SearchPage() {
+function SearchContent() {
   const params = useSearchParams();
   const router = useRouter();
 
@@ -65,8 +65,6 @@ export default function SearchPage() {
 
   return (
     <div className="min-h-screen bg-zinc-100 text-zinc-900 overflow-x-hidden">
-
-      {/* ── BACK BUTTON ── */}
       <div className="absolute top-5 left-5 z-50">
         <motion.button
           whileTap={{ scale: 0.88 }}
@@ -77,7 +75,6 @@ export default function SearchPage() {
         </motion.button>
       </div>
 
-      {/* ── MAP ── */}
       <div className="relative w-full h-[52vh] z-0">
         <RouteMap
           pickup={pickup}
@@ -85,9 +82,7 @@ export default function SearchPage() {
           onDistance={setKm}
           onChange={(p, d) => { setPickup(p); setDrop(d); }}
         />
-
         <div className="absolute bottom-0 left-0 right-0 h-20 bg-linear-to-t from-zinc-100 to-transparent pointer-events-none z-10" />
-
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -105,7 +100,6 @@ export default function SearchPage() {
         </motion.div>
       </div>
 
-      {/* ── BOTTOM SHEET ── */}
       <motion.div
         initial={{ y: 60, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -113,9 +107,7 @@ export default function SearchPage() {
         className="relative z-20 -mt-10 bg-white rounded-t-[28px] border-t border-zinc-200 shadow-[0_-8px_40px_rgba(0,0,0,0.08)] pt-5 pb-20 min-h-[52vh]"
       >
         <div className="w-10 h-1 bg-zinc-200 rounded-full mx-auto mb-5" />
-
         <div className="px-5 lg:px-8 max-w-6xl mx-auto">
-
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -153,38 +145,18 @@ export default function SearchPage() {
           >
             <div>
               <h2 className="text-zinc-900 text-lg font-black tracking-tight">
-                {loading
-                  ? "Finding vehicles…"
-                  : vehicles.length > 0
-                  ? `${vehicles.length} Available`
-                  : "No vehicles nearby"}
+                {loading ? "Finding vehicles…" : vehicles.length > 0 ? `${vehicles.length} Available` : "No vehicles nearby"}
               </h2>
-              {meta && (
-                <p className="text-zinc-400 text-xs mt-0.5">
-                  {meta.label} rides near your pickup
-                </p>
-              )}
+              {meta && <p className="text-zinc-400 text-xs mt-0.5">{meta.label} rides near your pickup</p>}
             </div>
-
             <AnimatePresence mode="wait">
               {loading ? (
-                <motion.div
-                  key="searching"
-                  initial={{ opacity: 0, scale: 0.85 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.85 }}
-                  className="flex items-center gap-2 bg-zinc-100 border border-zinc-200 px-3 py-1.5 rounded-full"
-                >
+                <motion.div key="searching" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.85 }} className="flex items-center gap-2 bg-zinc-100 border border-zinc-200 px-3 py-1.5 rounded-full">
                   <div className="w-3.5 h-3.5 rounded-full border-2 border-zinc-300 border-t-zinc-700 animate-spin" />
                   <span className="text-zinc-500 text-xs font-semibold">Searching</span>
                 </motion.div>
               ) : vehicles.length > 0 ? (
-                <motion.div
-                  key="live"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full"
-                >
+                <motion.div key="live" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full">
                   <Zap size={11} className="text-emerald-600 fill-emerald-600" />
                   <span className="text-emerald-700 text-xs font-bold">Live</span>
                 </motion.div>
@@ -194,39 +166,22 @@ export default function SearchPage() {
 
           <AnimatePresence>
             {!loading && vehicles.length === 0 && (
-              <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                className="flex flex-col items-center justify-center py-14 text-center"
-              >
+              <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-col items-center justify-center py-14 text-center">
                 <div className="w-20 h-20 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center mb-4">
                   <Search size={26} className="text-zinc-400" />
                 </div>
                 <p className="text-zinc-900 font-bold text-base mb-1">No vehicles found</p>
-                <p className="text-zinc-400 text-sm max-w-xs leading-relaxed">
-                  No {meta?.label || "vehicle"} drivers are available near your pickup right now.
-                </p>
-                <motion.button
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => fetchNearbyVehicles(pickupLat, pickupLng)}
-                  className="mt-5 flex items-center gap-2 bg-zinc-900 text-white text-sm font-semibold px-6 py-2.5 rounded-xl hover:bg-zinc-800 transition-colors"
-                >
+                <p className="text-zinc-400 text-sm max-w-xs leading-relaxed">No {meta?.label || "vehicle"} drivers are available near your pickup right now.</p>
+                <motion.button whileTap={{ scale: 0.95 }} onClick={() => fetchNearbyVehicles(pickupLat, pickupLng)} className="mt-5 flex items-center gap-2 bg-zinc-900 text-white text-sm font-semibold px-6 py-2.5 rounded-xl hover:bg-zinc-800 transition-colors">
                   <RefreshCw size={14} /> Retry Search
                 </motion.button>
               </motion.div>
             )}
           </AnimatePresence>
 
-          {/* VEHICLE GRID */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {vehicles.map((v, i) => (
-              <motion.div
-                key={v._id}
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.06, duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-              >
+              <motion.div key={v._id} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06, duration: 0.38, ease: [0.22, 1, 0.36, 1] }}>
                 <VehicleBookingCard
                   vehicle={v}
                   distanceKm={km ?? undefined}
@@ -235,7 +190,7 @@ export default function SearchPage() {
                     const url = new URLSearchParams({
                       pickup, drop,
                       vehicle:    v.type,
-                      driverId:   v.owner?._id?.toString() || v.owner?.toString(), // ✅ FIXED
+                      driverId:   v.owner?._id?.toString() || v.owner?.toString(),
                       vehicleId:  v._id,
                       fare:       String(Math.round(v.baseFare + (km ?? 0) * v.pricePerKm)),
                       pickupLat:  String(pickupLat),
@@ -250,9 +205,20 @@ export default function SearchPage() {
               </motion.div>
             ))}
           </div>
-
         </div>
       </motion.div>
     </div>
+  );
+}
+
+export default function SearchPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-zinc-100 flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-2 border-zinc-900 border-t-transparent rounded-full"/>
+      </div>
+    }>
+      <SearchContent />
+    </Suspense>
   );
 }
